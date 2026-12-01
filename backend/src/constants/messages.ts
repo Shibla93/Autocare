@@ -1,0 +1,23 @@
+
+export const MESSAGES = {
+  COMMON: {
+    SERVER_RUNNING: "AutoCare API is running",
+    SERVER_ERROR: "Internal server error",
+    NOT_FOUND: "Resource not found",
+  },
+
+  AUTH: {
+    LOGIN_SUCCESS: "Login successful",
+    REGISTER_SUCCESS: "Registration successful",
+    INVALID_CREDENTIALS: "Invalid email or password",
+    UNAUTHORIZED: "Authentication required",
+  },
+
+  USER: {
+    NOT_FOUND: "User not found",
+  },
+    ADMIN: {
+    MECHANIC_CREATED: "Mechanic account created successfully",
+    EMAIL_EXISTS: "Email already registered",
+  }
+} as const;
