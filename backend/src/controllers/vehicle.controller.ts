@@ -1,0 +1,75 @@
+import { Request, Response } from "express";
+
+import { HTTP_STATUS } from "../constants/httpStatus";
+import { MESSAGES } from "../constants/messages";
+import { addVehicle, getMyVehicles } from "../services/vehicle.service";
+
+export const addVehicleController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(HTTP_STATUS.UNAUTHORIZED).json({
+        success: false,
+        message: MESSAGES.AUTH.UNAUTHORIZED,
+      });
+      return;
+    }
+
+    const vehicle = await addVehicle(userId, req.body);
+
+    res.status(HTTP_STATUS.CREATED).json({
+      success: true,
+      message: MESSAGES.VEHICLE.ADDED,
+      data: vehicle,
+    });
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === MESSAGES.VEHICLE.ALREADY_EXISTS
+    ) {
+      res.status(HTTP_STATUS.CONFLICT).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+      success: false,
+      message: MESSAGES.COMMON.SERVER_ERROR,
+    });
+  }
+};
+export const getMyVehiclesController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(HTTP_STATUS.UNAUTHORIZED).json({
+        success: false,
+        message: MESSAGES.AUTH.UNAUTHORIZED,
+      });
+      return;
+    }
+
+    const vehicles = await getMyVehicles(userId);
+
+    res.status(HTTP_STATUS.OK).json({
+      success: true,
+      message: MESSAGES.VEHICLE.RETRIEVED,
+      data: vehicles,
+    });
+  } catch (error) {
+    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+      success: false,
+      message: MESSAGES.COMMON.SERVER_ERROR,
+    });
+  }
+};

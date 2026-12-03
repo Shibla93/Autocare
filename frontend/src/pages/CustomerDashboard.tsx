@@ -21,6 +21,12 @@ const CustomerDashboard = () => {
       <p className="mt-2 text-slate-600">
         Welcome to AutoCare Lite
       </p>
+            <button
+        onClick={() => navigate("/customer/vehicles")}
+        className="mt-6 mr-3 bg-blue-600 text-white px-5 py-2 rounded-lg cursor-pointer"
+      >
+        My Vehicles
+      </button>
 
       <button
         onClick={handleLogout}

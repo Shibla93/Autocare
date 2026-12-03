@@ -19,5 +19,10 @@ export const MESSAGES = {
     ADMIN: {
     MECHANIC_CREATED: "Mechanic account created successfully",
     EMAIL_EXISTS: "Email already registered",
-  }
+  },
+   VEHICLE: {
+    ADDED: "Vehicle added successfully",
+    ALREADY_EXISTS: "Vehicle already registered",
+      RETRIEVED: "Vehicles retrieved successfully"
+  },
 } as const;

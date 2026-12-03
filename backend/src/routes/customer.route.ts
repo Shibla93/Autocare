@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/authMiddleware";
 import { authorize } from "../middlewares/authorizeMiddleware";
-
+import { validate } from "../middlewares/validate.middleware";
+import { addVehicleSchema } from "../validations/vehicle.validation";
+import {
+  addVehicleController,
+  getMyVehiclesController,
+} from "../controllers/vehicle.controller";
 const router = Router();
 
 router.get(
@@ -15,6 +20,20 @@ router.get(
       user: req.user,
     });
   }
+);
+router.post(
+  "/vehicles",
+  authenticate,
+  authorize("CUSTOMER"),
+  validate(addVehicleSchema),
+  addVehicleController
+);
+
+router.get(
+  "/vehicles",
+  authenticate,
+  authorize("CUSTOMER"),
+  getMyVehiclesController
 );
 
 export default router;
