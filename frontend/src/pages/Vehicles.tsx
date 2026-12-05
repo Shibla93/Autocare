@@ -1,19 +1,30 @@
 import { useEffect, useState } from "react";
 import CustomerNavbar from "../components/CustomerNavbar";
 import { showError, showSuccess } from "../utils/alert";
+
 import type { FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { addVehicle, getMyVehicles } from "../services/vehicle.service";
 import type { FuelType, Vehicle } from "../types/vehicle.types";
+import {
+  Car,
+  Plus,
+  Fuel,
+  Calendar,
+  AlertCircle,
+  Loader2,
+  Gauge,
+} from "lucide-react";
+
 interface VehicleFieldErrors {
   registrationNumber?: string;
   make?: string;
   model?: string;
   year?: string;
 }
-  
+
 const Vehicles = () => {
-    const [fieldErrors, setFieldErrors] = useState<VehicleFieldErrors>({});
+  const [fieldErrors, setFieldErrors] = useState<VehicleFieldErrors>({});
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,7 +35,6 @@ const Vehicles = () => {
   const [year, setYear] = useState("");
   const [fuelType, setFuelType] = useState<FuelType>("petrol");
   const [submitting, setSubmitting] = useState(false);
-
 
   useEffect(() => {
     const fetchVehicles = async (): Promise<void> => {
@@ -44,7 +54,8 @@ const Vehicles = () => {
 
     fetchVehicles();
   }, []);
-    const validateForm = (): boolean => {
+
+  const validateForm = (): boolean => {
     const newErrors: VehicleFieldErrors = {};
     const trimmedReg = registrationNumber.trim();
     const trimmedMake = make.trim();
@@ -85,14 +96,13 @@ const Vehicles = () => {
     setFieldErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
   const handleAddVehicle = async (
     e: FormEvent<HTMLFormElement>
   ): Promise<void> => {
     e.preventDefault();
 
     if (submitting) return;
-
-      
 
     if (!validateForm()) return;
 
@@ -108,13 +118,13 @@ const Vehicles = () => {
       });
 
       setVehicles((prev) => [response.data, ...prev]);
-            void showSuccess("Vehicle added successfully");
+      void showSuccess("Vehicle added successfully");
       setRegistrationNumber("");
       setMake("");
       setModel("");
       setYear("");
       setFuelType("petrol");
-    }     catch (err) {
+    } catch (err) {
       if (isAxiosError(err)) {
         if (err.response?.status === 409) {
           void showError("This vehicle is already registered");
@@ -130,254 +140,357 @@ const Vehicles = () => {
         void showError("Something went wrong. Please try again.");
       }
     } finally {
-      
       setSubmitting(false);
     }
   };
+
+  const getFuelBadgeClasses = (type: string) => {
+    switch (type) {
+      case "petrol":
+        return "bg-orange-50 text-orange-700 border-orange-100";
+      case "diesel":
+        return "bg-slate-100 text-slate-700 border-slate-200";
+      case "electric":
+        return "bg-emerald-50 text-emerald-700 border-emerald-100";
+      case "hybrid":
+        return "bg-teal-50 text-teal-700 border-teal-100";
+      case "cng":
+        return "bg-violet-50 text-violet-700 border-violet-100";
+      default:
+        return "bg-slate-100 text-slate-700 border-slate-200";
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-100 p-8">
-       <CustomerNavbar />
+    <div className="min-h-screen bg-slate-50">
+      <CustomerNavbar />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="text-3xl font-bold text-slate-900">My Vehicles</h1>
-
-            <form
-        className="mt-6 max-w-md bg-white rounded-xl border border-slate-200 p-5 space-y-4"
-        onSubmit={handleAddVehicle}
-        noValidate
-      >
-        <h2 className="text-lg font-bold text-slate-900">Add vehicle</h2>
-            
-          
-        
-                <div>
-          <label
-            htmlFor="registrationNumber"
-            className="block text-sm font-semibold text-slate-700 mb-2"
-          >
-            Registration number
-          </label>
-          <input
-            id="registrationNumber"
-            type="text"
-            placeholder="KL07AB1234"
-            value={registrationNumber}
-            disabled={submitting}
-            aria-invalid={!!fieldErrors.registrationNumber}
-            aria-describedby={
-              fieldErrors.registrationNumber
-                ? "registrationNumber-error"
-                : undefined
-            }
-            onChange={(e) => {
-              setRegistrationNumber(e.target.value.toUpperCase());
-              setFieldErrors((prev) => ({
-                ...prev,
-                registrationNumber: undefined,
-              }));
-           
-            }}
-            className={`w-full border rounded-lg py-3 px-4 outline-none focus:ring-2 ${
-              fieldErrors.registrationNumber
-                ? "border-red-500 focus:ring-red-200"
-                : "border-slate-300 focus:ring-blue-500"
-            }`}
-          />
-          {fieldErrors.registrationNumber && (
-            <p
-              id="registrationNumber-error"
-              role="alert"
-              className="text-red-500 text-sm mt-1"
-            >
-              {fieldErrors.registrationNumber}
-            </p>
-          )}
-        </div>
-
-                <div>
-          <label
-            htmlFor="make"
-            className="block text-sm font-semibold text-slate-700 mb-2"
-          >
-            Make
-          </label>
-          <input
-            id="make"
-            type="text"
-            placeholder="Maruti Suzuki"
-            value={make}
-            disabled={submitting}
-            aria-invalid={!!fieldErrors.make}
-            aria-describedby={fieldErrors.make ? "make-error" : undefined}
-            onChange={(e) => {
-              setMake(e.target.value);
-              setFieldErrors((prev) => ({ ...prev, make: undefined }));
-             
-            }}
-            className={`w-full border rounded-lg py-3 px-4 outline-none focus:ring-2 ${
-              fieldErrors.make
-                ? "border-red-500 focus:ring-red-200"
-                : "border-slate-300 focus:ring-blue-500"
-            }`}
-          />
-          {fieldErrors.make && (
-            <p
-              id="make-error"
-              role="alert"
-              className="text-red-500 text-sm mt-1"
-            >
-              {fieldErrors.make}
-            </p>
-          )}
-        </div>
-
-                    <div>
-          <label
-            htmlFor="model"
-            className="block text-sm font-semibold text-slate-700 mb-2"
-          >
-            Model
-          </label>
-          <input
-            id="model"
-            type="text"
-            placeholder="Swift"
-            value={model}
-            disabled={submitting}
-            aria-invalid={!!fieldErrors.model}
-            aria-describedby={fieldErrors.model ? "model-error" : undefined}
-            onChange={(e) => {
-              setModel(e.target.value);
-              setFieldErrors((prev) => ({ ...prev, model: undefined }));
-            
-            }}
-            className={`w-full border rounded-lg py-3 px-4 outline-none focus:ring-2 ${
-              fieldErrors.model
-                ? "border-red-500 focus:ring-red-200"
-                : "border-slate-300 focus:ring-blue-500"
-            }`}
-          />
-          {fieldErrors.model && (
-            <p
-              id="model-error"
-              role="alert"
-              className="text-red-500 text-sm mt-1"
-            >
-              {fieldErrors.model}
-            </p>
-          )}
-        </div>
-
-                    <div>
-          <label
-            htmlFor="year"
-            className="block text-sm font-semibold text-slate-700 mb-2"
-          >
-            Year
-          </label>
-          <input
-            id="year"
-            type="text"
-            inputMode="numeric"
-            maxLength={4}
-            placeholder="2021"
-            value={year}
-            disabled={submitting}
-            aria-invalid={!!fieldErrors.year}
-            aria-describedby={fieldErrors.year ? "year-error" : undefined}
-            onChange={(e) => {
-              setYear(e.target.value.replace(/\D/g, ""));
-              setFieldErrors((prev) => ({ ...prev, year: undefined }));
-            
-            }}
-            className={`w-full border rounded-lg py-3 px-4 outline-none focus:ring-2 ${
-              fieldErrors.year
-                ? "border-red-500 focus:ring-red-200"
-                : "border-slate-300 focus:ring-blue-500"
-            }`}
-          />
-          {fieldErrors.year && (
-            <p
-              id="year-error"
-              role="alert"
-              className="text-red-500 text-sm mt-1"
-            >
-              {fieldErrors.year}
-            </p>
-          )}
-        </div>
-                <div>
-          <label
-            htmlFor="fuelType"
-            className="block text-sm font-semibold text-slate-700 mb-2"
-          >
-            Fuel type
-          </label>
-          <select
-            id="fuelType"
-            value={fuelType}
-            onChange={(e) => setFuelType(e.target.value as FuelType)}
-            className="w-full border border-slate-300 rounded-lg py-3 px-4 outline-none focus:ring-2 focus:ring-blue-500 bg-white cursor-pointer"
-          >
-            <option value="petrol">Petrol</option>
-            <option value="diesel">Diesel</option>
-            <option value="electric">Electric</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="cng">CNG</option>
-          </select>
-        </div>
-
-                      <button
-          type="submit"
-          disabled={submitting}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          {submitting ? "Adding..." : "Add vehicle"}
-        </button>
-      </form>
-
-      {loading && <p className="mt-4 text-slate-600">Loading...</p>}
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm"
-        >
-          {error}
-        </div>
-      )}
-
-      {!loading && !error && vehicles.length === 0 && (
-        <p className="mt-4 text-slate-600">No vehicles added yet.</p>
-      )}
-
-      {!loading && !error && vehicles.length > 0 && (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {vehicles.map((vehicle) => (
-            <div
-              key={vehicle._id}
-              className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm"
-            >
-              <h2 className="text-lg font-bold text-slate-900">
-                {vehicle.registrationNumber}
-              </h2>
-
-              <p className="mt-1 text-slate-700">
-                {vehicle.make} {vehicle.model}
-              </p>
-
-              <div className="mt-3 flex gap-4 text-sm text-slate-500">
-                <span>Year: {vehicle.year}</span>
-                <span className="capitalize">Fuel: {vehicle.fuelType}</span>
-              </div>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {/* Page header */}
+        <div className="mb-10">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 shadow-sm shadow-violet-200">
+              <Car className="h-5 w-5 text-white" />
             </div>
-          ))}
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+                My Vehicles
+              </h1>
+              <p className="mt-0.5 text-sm text-slate-500">
+                Manage your registered vehicles
+              </p>
+            </div>
+          </div>
         </div>
-      )}
-       </main>
+
+        <div className="grid gap-8 lg:grid-cols-5">
+          {/* Add vehicle form */}
+          <div className="lg:col-span-2">
+            <form
+              className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm space-y-5"
+              onSubmit={handleAddVehicle}
+              noValidate
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                  <Plus className="h-4.5 w-4.5" />
+                </div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  Add vehicle
+                </h2>
+              </div>
+
+              {/* Registration number */}
+              <div>
+                <label
+                  htmlFor="registrationNumber"
+                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                >
+                  Registration number
+                </label>
+                <input
+                  id="registrationNumber"
+                  type="text"
+                  placeholder="KL07AB1234"
+                  value={registrationNumber}
+                  disabled={submitting}
+                  aria-invalid={!!fieldErrors.registrationNumber}
+                  aria-describedby={
+                    fieldErrors.registrationNumber
+                      ? "registrationNumber-error"
+                      : undefined
+                  }
+                  onChange={(e) => {
+                    setRegistrationNumber(e.target.value.toUpperCase());
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      registrationNumber: undefined,
+                    }));
+                  }}
+                  className={`w-full rounded-xl border bg-white py-2.5 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+                    fieldErrors.registrationNumber
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-200 focus:border-violet-500 focus:ring-violet-500/20"
+                  }`}
+                />
+                {fieldErrors.registrationNumber && (
+                  <p
+                    id="registrationNumber-error"
+                    role="alert"
+                    className="mt-1.5 flex items-center gap-1.5 text-sm text-red-600"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {fieldErrors.registrationNumber}
+                  </p>
+                )}
+              </div>
+
+              {/* Make */}
+              <div>
+                <label
+                  htmlFor="make"
+                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                >
+                  Make
+                </label>
+                <input
+                  id="make"
+                  type="text"
+                  placeholder="Maruti Suzuki"
+                  value={make}
+                  disabled={submitting}
+                  aria-invalid={!!fieldErrors.make}
+                  aria-describedby={fieldErrors.make ? "make-error" : undefined}
+                  onChange={(e) => {
+                    setMake(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, make: undefined }));
+                  }}
+                  className={`w-full rounded-xl border bg-white py-2.5 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+                    fieldErrors.make
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-200 focus:border-violet-500 focus:ring-violet-500/20"
+                  }`}
+                />
+                {fieldErrors.make && (
+                  <p
+                    id="make-error"
+                    role="alert"
+                    className="mt-1.5 flex items-center gap-1.5 text-sm text-red-600"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {fieldErrors.make}
+                  </p>
+                )}
+              </div>
+
+              {/* Model */}
+              <div>
+                <label
+                  htmlFor="model"
+                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                >
+                  Model
+                </label>
+                <input
+                  id="model"
+                  type="text"
+                  placeholder="Swift"
+                  value={model}
+                  disabled={submitting}
+                  aria-invalid={!!fieldErrors.model}
+                  aria-describedby={
+                    fieldErrors.model ? "model-error" : undefined
+                  }
+                  onChange={(e) => {
+                    setModel(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, model: undefined }));
+                  }}
+                  className={`w-full rounded-xl border bg-white py-2.5 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+                    fieldErrors.model
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-200 focus:border-violet-500 focus:ring-violet-500/20"
+                  }`}
+                />
+                {fieldErrors.model && (
+                  <p
+                    id="model-error"
+                    role="alert"
+                    className="mt-1.5 flex items-center gap-1.5 text-sm text-red-600"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {fieldErrors.model}
+                  </p>
+                )}
+              </div>
+
+              {/* Year */}
+              <div>
+                <label
+                  htmlFor="year"
+                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                >
+                  Year
+                </label>
+                <input
+                  id="year"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="2021"
+                  value={year}
+                  disabled={submitting}
+                  aria-invalid={!!fieldErrors.year}
+                  aria-describedby={fieldErrors.year ? "year-error" : undefined}
+                  onChange={(e) => {
+                    setYear(e.target.value.replace(/\D/g, ""));
+                    setFieldErrors((prev) => ({ ...prev, year: undefined }));
+                  }}
+                  className={`w-full rounded-xl border bg-white py-2.5 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+                    fieldErrors.year
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-200 focus:border-violet-500 focus:ring-violet-500/20"
+                  }`}
+                />
+                {fieldErrors.year && (
+                  <p
+                    id="year-error"
+                    role="alert"
+                    className="mt-1.5 flex items-center gap-1.5 text-sm text-red-600"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    {fieldErrors.year}
+                  </p>
+                )}
+              </div>
+
+              {/* Fuel type */}
+              <div>
+                <label
+                  htmlFor="fuelType"
+                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                >
+                  Fuel type
+                </label>
+                <div className="relative">
+                  <select
+                    id="fuelType"
+                    value={fuelType}
+                    onChange={(e) => setFuelType(e.target.value as FuelType)}
+                    disabled={submitting}
+                    className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 px-3.5 pr-10 text-sm text-slate-900 outline-none transition-colors focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    <option value="petrol">Petrol</option>
+                    <option value="diesel">Diesel</option>
+                    <option value="electric">Electric</option>
+                    <option value="hybrid">Hybrid</option>
+                    <option value="cng">CNG</option>
+                  </select>
+                  <Fuel className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-2 w-full flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-medium text-white shadow-sm shadow-violet-200 transition-all hover:bg-violet-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4" />
+                    Add vehicle
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          {/* Vehicles list */}
+          <div className="lg:col-span-3">
+            {loading && (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 shadow-sm">
+                <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
+                <p className="mt-4 text-sm font-medium text-slate-600">
+                  Loading vehicles...
+                </p>
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600"
+              >
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {!loading && !error && vehicles.length === 0 && (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center shadow-sm">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-400">
+                  <Car className="h-7 w-7" />
+                </div>
+                <p className="mt-5 text-base font-medium text-slate-900">
+                  No vehicles added yet
+                </p>
+                <p className="mt-1.5 text-sm text-slate-500">
+                  Add your first vehicle using the form
+                </p>
+              </div>
+            )}
+
+            {!loading && !error && vehicles.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {vehicles.map((vehicle) => (
+                  <div
+                    key={vehicle._id}
+                    className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:border-violet-200 hover:shadow-md hover:shadow-violet-100/40"
+                  >
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-purple-500 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-semibold tracking-tight text-slate-900">
+                          {vehicle.registrationNumber}
+                        </h3>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {vehicle.make} {vehicle.model}
+                        </p>
+                      </div>
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                        <Car className="h-4.5 w-4.5" />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                        {vehicle.year}
+                      </div>
+
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${getFuelBadgeClasses(
+                          vehicle.fuelType
+                        )}`}
+                      >
+                        <Gauge className="h-3 w-3 opacity-70" />
+                        {vehicle.fuelType}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
-   
-  )
+  );
 };
 
 export default Vehicles;

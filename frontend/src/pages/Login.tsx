@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 
 const Login = () => {
-
   const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
@@ -47,21 +46,19 @@ const Login = () => {
     if (!trimmedEmail) {
       setEmailError("Email is required");
       isValid = false;
-
     } else if (/\s/.test(trimmedEmail)) {
       setEmailError("Email must not contain spaces");
       isValid = false;
-
     } else if (trimmedEmail.length > 254) {
       setEmailError("Email is too long");
       isValid = false;
-
     } else if (
-      !/^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/.test(trimmedEmail)
+      !/^[a-zA-Z0-9!#$%&'*+/=?^`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/.test(
+        trimmedEmail
+      )
     ) {
       setEmailError("Enter a valid email address");
       isValid = false;
-
     } else if (trimmedEmail.split("@")[0].length > 64) {
       setEmailError("Email username is too long");
       isValid = false;
@@ -77,9 +74,7 @@ const Login = () => {
   };
 
   // Login Function
-  const handleLogin = async (
-    e: FormEvent<HTMLFormElement>
-  ) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (loading) return;
@@ -94,188 +89,154 @@ const Login = () => {
 
     setLoading(true);
 
-    
-      try {
-  const response = await loginUser({
-    email: email.trim().toLowerCase(),
-    password,
-  });
+    try {
+      const response = await loginUser({
+        email: email.trim().toLowerCase(),
+        password,
+      });
 
-  dispatch(
-    login({
-      user: response.data.user,
-      token: response.data.token,
-    })
-  );
+      dispatch(
+        login({
+          user: response.data.user,
+          token: response.data.token,
+        })
+      );
 
-  const role=response.data.user.role;
-  console.log("Received role:", role);
-  switch(role){
-    case "CUSTOMER":
-      navigate("/customer/dashboard",{replace:true});
-      break;
-
-      case "SERVICE_CENTER_ADMIN":
-        navigate("/admin/dashboard",{replace:true});
-        break;
-
-        case "MECHANIC":
-          navigate("/mechanic/dashboard",{replace:true});
+      const role = response.data.user.role;
+      console.log("Received role:", role);
+      switch (role) {
+        case "CUSTOMER":
+          navigate("/customer/dashboard", { replace: true });
           break;
 
-          default:
-            setError("Unsupported user role")
-  }
- 
-}
-     catch (err) {
+        case "SERVICE_CENTER_ADMIN":
+          navigate("/admin/dashboard", { replace: true });
+          break;
 
+        case "MECHANIC":
+          navigate("/mechanic/dashboard", { replace: true });
+          break;
+
+        default:
+          setError("Unsupported user role");
+      }
+    } catch (err) {
       if (isAxiosError(err)) {
-
         if (err.response?.status === 401) {
           setError("Invalid email or password");
-
         } else if (err.response?.status === 403) {
           setError("Your account is blocked");
-
         } else if (!err.response) {
-          setError(
-            "Unable to connect to the server. Please try again."
-          );
-
+          setError("Unable to connect to the server. Please try again.");
         } else {
           setError(
-            err.response.data?.message ||
-            "Login failed. Please try again."
+            err.response.data?.message || "Login failed. Please try again."
           );
         }
-
       } else {
         setError("Something went wrong. Please try again.");
       }
-
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
-
+    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50">
       {/* Left Section */}
       <div className="hidden lg:flex flex-col justify-between bg-slate-950 text-white p-12 xl:p-16">
-
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <div className="bg-blue-600 p-3 rounded-xl">
-            <CarFront size={28} />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 shadow-lg shadow-violet-500/20">
+            <CarFront size={24} />
           </div>
-
-          <h1 className="text-2xl font-bold">
-            AutoCare <span className="text-blue-400">Lite</span>
+          <h1 className="text-2xl font-bold tracking-tight">
+            AutoCare <span className="text-violet-400">Lite</span>
           </h1>
         </div>
 
         {/* Left Content */}
         <div>
-
-          <div className="inline-flex items-center gap-2 bg-blue-500/10 text-blue-300 px-4 py-2 rounded-full text-sm mb-6">
-            <ShieldCheck size={16} />
+          <div className="inline-flex items-center gap-2 rounded-full bg-violet-500/10 px-4 py-1.5 text-sm font-medium text-violet-300 mb-8">
+            <ShieldCheck size={15} />
             Smart Vehicle Service Management
           </div>
 
-          <h2 className="text-5xl font-bold leading-tight">
+          <h2 className="text-4xl xl:text-5xl font-bold leading-tight tracking-tight">
             Better care.
             <br />
-            <span className="text-blue-400">
-              Better journeys.
-            </span>
+            <span className="text-violet-400">Better journeys.</span>
           </h2>
 
-          <p className="text-slate-400 mt-6 text-lg max-w-md">
-            Your complete solution for vehicle maintenance,
-            service bookings and repair management.
+          <p className="mt-6 max-w-md text-base leading-relaxed text-slate-400">
+            Your complete solution for vehicle maintenance, service bookings and
+            repair management.
           </p>
 
-          <div className="mt-10 space-y-6">
-
+          <div className="mt-12 space-y-5">
             <div className="flex items-center gap-4">
-
-              <div className="bg-slate-800 p-3 rounded-xl">
-                <CalendarCheck className="text-blue-400" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800/80 text-violet-400">
+                <CalendarCheck size={20} />
               </div>
-
               <div>
-                <h3 className="font-semibold">
+                <h3 className="text-sm font-semibold text-white">
                   Easy service booking
                 </h3>
-
-                <p className="text-sm text-slate-400">
+                <p className="mt-0.5 text-sm text-slate-400">
                   Schedule your service effortlessly.
                 </p>
               </div>
-
             </div>
 
             <div className="flex items-center gap-4">
-
-              <div className="bg-slate-800 p-3 rounded-xl">
-                <Wrench className="text-blue-400" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800/80 text-violet-400">
+                <Wrench size={20} />
               </div>
-
               <div>
-                <h3 className="font-semibold">
+                <h3 className="text-sm font-semibold text-white">
                   Service tracking
                 </h3>
-
-                <p className="text-sm text-slate-400">
+                <p className="mt-0.5 text-sm text-slate-400">
                   Stay updated on your vehicle's progress.
                 </p>
               </div>
-
             </div>
-
           </div>
         </div>
 
-        <p className="text-slate-500 text-sm">
+        <p className="text-sm text-slate-500">
           © 2026 AutoCare Lite. All rights reserved.
         </p>
-
       </div>
 
       {/* Right Section */}
-      <div className="flex items-center justify-center p-6 sm:p-12">
-
+      <div className="flex items-center justify-center p-6 sm:p-10 lg:p-12">
         <div className="w-full max-w-md">
-
           {/* Mobile Logo */}
-          <div className="flex lg:hidden items-center gap-2 mb-10 text-blue-600">
-            <CarFront size={32} />
-
-            <span className="text-2xl font-bold">
+          <div className="mb-10 flex items-center gap-2.5 lg:hidden">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white">
+              <CarFront size={22} />
+            </div>
+            <span className="text-xl font-bold tracking-tight text-slate-900">
               AutoCare Lite
             </span>
           </div>
 
           {/* Heading */}
           <div className="mb-8">
-
-            <h2 className="text-3xl font-bold text-slate-900">
-              Welcome back!
+            <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+              Welcome back
             </h2>
-
-            <p className="text-slate-500 mt-2">
+            <p className="mt-2 text-sm text-slate-500">
               Enter your credentials to access your account.
             </p>
-
           </div>
 
           {/* Backend Error Message */}
           {error && (
             <div
               role="alert"
-              className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm"
+              className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
             >
               {error}
             </div>
@@ -285,34 +246,27 @@ const Login = () => {
           {success && (
             <div
               role="status"
-              className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm"
+              className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
             >
               {success}
             </div>
           )}
 
           {/* Login Form */}
-          <form
-            className="space-y-5"
-            onSubmit={handleLogin}
-            noValidate
-          >
-
+          <form className="space-y-5" onSubmit={handleLogin} noValidate>
             {/* Email Field */}
             <div>
-
               <label
                 htmlFor="email"
-                className="block text-sm font-semibold text-slate-700 mb-2"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
               >
                 Email address
               </label>
 
               <div className="relative">
-
                 <Mail
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                 />
 
                 <input
@@ -323,52 +277,45 @@ const Login = () => {
                   value={email}
                   disabled={loading}
                   aria-invalid={!!emailError}
-                  aria-describedby={
-                    emailError ? "email-error" : undefined
-                  }
+                  aria-describedby={emailError ? "email-error" : undefined}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setEmailError("");
                     setError("");
                     setSuccess("");
                   }}
-                  className={`w-full border rounded-lg py-3 pl-11 pr-4 outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white py-3 pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:ring-2 disabled:opacity-60 ${
                     emailError
-                      ? "border-red-500 focus:ring-red-200"
-                      : "border-slate-300 focus:ring-blue-500"
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-200 focus:border-violet-500 focus:ring-violet-500/20"
                   }`}
                 />
-
               </div>
 
-              {/* Email Error */}
               {emailError && (
                 <p
                   id="email-error"
                   role="alert"
-                  className="text-red-500 text-sm mt-1"
+                  className="mt-1.5 text-sm text-red-600"
                 >
                   {emailError}
                 </p>
               )}
-
             </div>
 
             {/* Password Field */}
             <div>
-
               <label
                 htmlFor="password"
-                className="block text-sm font-semibold text-slate-700 mb-2"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
               >
                 Password
               </label>
 
               <div className="relative">
-
                 <LockKeyhole
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
                 />
 
                 <input
@@ -388,110 +335,83 @@ const Login = () => {
                     setError("");
                     setSuccess("");
                   }}
-                  className={`w-full border rounded-lg py-3 pl-11 pr-12 outline-none focus:ring-2 ${
+                  className={`w-full rounded-xl border bg-white py-3 pl-11 pr-12 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:ring-2 disabled:opacity-60 ${
                     passwordError
-                      ? "border-red-500 focus:ring-red-200"
-                      : "border-slate-300 focus:ring-blue-500"
+                      ? "border-red-500 focus:border-red-500 focus:ring-red-500/20"
+                      : "border-slate-200 focus:border-violet-500 focus:ring-violet-500/20"
                   }`}
                 />
 
                 <button
                   type="button"
-                  aria-label={
-                    showPassword
-                      ? "Hide password"
-                      : "Show password"
-                  }
-                  onClick={() =>
-                    setShowPassword(!showPassword)
-                  }
-                  className="absolute right-3 top-3.5 text-slate-400 cursor-pointer"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-600 cursor-pointer"
                 >
-                  {showPassword ? (
-                    <EyeOff size={20} />
-                  ) : (
-                    <Eye size={20} />
-                  )}
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
-
               </div>
 
-              {/* Password Error */}
               {passwordError && (
                 <p
                   id="password-error"
                   role="alert"
-                  className="text-red-500 text-sm mt-1"
+                  className="mt-1.5 text-sm text-red-600"
                 >
                   {passwordError}
                 </p>
               )}
-
             </div>
 
             {/* Forgot Password */}
             <div className="flex justify-end">
-
               <button
                 type="button"
-                className="text-sm font-medium text-blue-600 hover:underline"
+                className="text-sm font-medium text-violet-600 transition-colors hover:text-violet-700 hover:underline cursor-pointer"
               >
                 Forgot password?
               </button>
-
             </div>
 
             {/* Login Button */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-3.5 text-sm font-medium text-white shadow-sm shadow-violet-200 transition-all hover:bg-violet-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
             >
-
               {loading ? (
                 <>
-                  <LoaderCircle
-                    size={20}
-                    className="animate-spin"
-                  />
+                  <LoaderCircle size={18} className="animate-spin" />
                   Signing in...
                 </>
               ) : (
                 <>
                   Sign in
-                  <ArrowRight size={19} />
+                  <ArrowRight size={18} />
                 </>
               )}
-
             </button>
-
           </form>
 
           {/* Registration */}
           <div className="mt-8 border-t border-slate-200 pt-6 text-center">
-
             <p className="text-sm text-slate-500">
               New to AutoCare Lite?
-
-                            <button
+              <button
                 type="button"
                 onClick={() => navigate("/register")}
-                className="ml-1 text-blue-600 font-semibold hover:underline cursor-pointer"
+                className="ml-1.5 font-medium text-violet-600 transition-colors hover:text-violet-700 hover:underline cursor-pointer"
               >
                 Create an account
               </button>
             </p>
-
           </div>
 
           {/* Privacy */}
           <div className="mt-10 flex items-center justify-center gap-2 text-xs text-slate-400">
-
-            <ShieldCheck size={16} />
+            <ShieldCheck size={14} />
             Your privacy matters to us.
-
           </div>
-
         </div>
       </div>
     </div>
