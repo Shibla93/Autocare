@@ -6,6 +6,7 @@ import { addVehicleSchema } from "../validations/vehicle.validation";
 import {
   addVehicleController,
   getMyVehiclesController,
+    deleteVehicleController,
 } from "../controllers/vehicle.controller";
 const router = Router();
 
@@ -35,5 +36,10 @@ router.get(
   authorize("CUSTOMER"),
   getMyVehiclesController
 );
-
+router.delete(
+  "/vehicles/:id",
+  authenticate,
+  authorize("CUSTOMER"),
+  deleteVehicleController
+);
 export default router;

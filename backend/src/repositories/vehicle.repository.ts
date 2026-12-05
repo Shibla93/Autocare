@@ -29,3 +29,14 @@ export const findVehicleByRegistration = async (
     isDeleted: false,
   });
 };
+
+export const softDeleteVehicle = async (
+  vehicleId: string,
+  ownerId: string | Types.ObjectId
+): Promise<IVehicle | null> => {
+  return await VehicleModel.findOneAndUpdate(
+    { _id: vehicleId, owner: ownerId, isDeleted: false },
+    { isDeleted: true },
+    { new: true }
+  );
+};

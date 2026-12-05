@@ -23,6 +23,8 @@ export const MESSAGES = {
    VEHICLE: {
     ADDED: "Vehicle added successfully",
     ALREADY_EXISTS: "Vehicle already registered",
-      RETRIEVED: "Vehicles retrieved successfully"
+      RETRIEVED: "Vehicles retrieved successfully",
+          DELETED: "Vehicle deleted successfully",
+    NOT_FOUND: "Vehicle not found",
   },
 } as const;

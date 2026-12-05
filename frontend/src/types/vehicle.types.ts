@@ -30,3 +30,7 @@ export interface GetVehiclesResponse {
   message: string;
   data: Vehicle[];
 }
+export interface DeleteVehicleResponse {
+  success: boolean;
+  message: string;
+}

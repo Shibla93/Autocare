@@ -21,3 +21,25 @@ export const showError = async (message: string): Promise<void> => {
     confirmButtonColor: CONFIRM_BUTTON_COLOR,
   });
 };
+
+
+export const showConfirm = async (
+  title: string,
+  text: string,
+  confirmText: string = "Yes, delete"
+): Promise<boolean> => {
+  const result = await Swal.fire({
+    icon: "warning",
+    title,
+    text,
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: "Cancel",
+    confirmButtonColor: "#dc2626",
+    cancelButtonColor: "#64748b",
+    reverseButtons: true,
+    focusCancel: true,
+  });
+
+  return result.isConfirmed;
+};

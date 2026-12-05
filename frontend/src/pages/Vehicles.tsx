@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import CustomerNavbar from "../components/CustomerNavbar";
-import { showError, showSuccess } from "../utils/alert";
+import { showConfirm, showError, showSuccess } from "../utils/alert";
 
 import type { FormEvent } from "react";
 import { isAxiosError } from "axios";
-import { addVehicle, getMyVehicles } from "../services/vehicle.service";
+import {
+  addVehicle,
+  deleteVehicle,
+  getMyVehicles,
+} from "../services/vehicle.service";
 import type { FuelType, Vehicle } from "../types/vehicle.types";
 import {
   Car,
@@ -14,6 +18,7 @@ import {
   AlertCircle,
   Loader2,
   Gauge,
+  Trash2,
 } from "lucide-react";
 
 interface VehicleFieldErrors {
@@ -35,6 +40,7 @@ const Vehicles = () => {
   const [year, setYear] = useState("");
   const [fuelType, setFuelType] = useState<FuelType>("petrol");
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchVehicles = async (): Promise<void> => {
@@ -144,6 +150,43 @@ const Vehicles = () => {
     }
   };
 
+  const handleDeleteVehicle = async (vehicleId: string): Promise<void> => {
+    if (deletingId) return;
+
+    const confirmed = await showConfirm(
+      "Delete this vehicle?",
+      "It will be removed from your vehicle list."
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(vehicleId);
+
+    try {
+      await deleteVehicle(vehicleId);
+
+      setVehicles((prev) => prev.filter((v) => v._id !== vehicleId));
+      void showSuccess("Vehicle deleted successfully");
+    } catch (err) {
+      if (isAxiosError(err)) {
+        if (err.response?.status === 404) {
+          void showError("Vehicle not found. It may already be deleted.");
+        } else if (!err.response) {
+          void showError("Unable to connect to the server. Please try again.");
+        } else {
+          void showError(
+            err.response.data?.message ||
+              "Failed to delete vehicle. Please try again."
+          );
+        }
+      } else {
+        void showError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const getFuelBadgeClasses = (type: string) => {
     switch (type) {
       case "petrol":
@@ -169,9 +212,6 @@ const Vehicles = () => {
         {/* Page header */}
         <div className="mb-10">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 shadow-sm shadow-violet-200">
-              <Car className="h-5 w-5 text-white" />
-            </div>
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
                 My Vehicles
@@ -193,7 +233,7 @@ const Vehicles = () => {
             >
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                  <Plus className="h-4.5 w-4.5" />
+                  <Plus className="h-4 w-4" />
                 </div>
                 <h2 className="text-base font-semibold text-slate-900">
                   Add vehicle
@@ -462,9 +502,20 @@ const Vehicles = () => {
                           {vehicle.make} {vehicle.model}
                         </p>
                       </div>
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
-                        <Car className="h-4.5 w-4.5" />
-                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteVehicle(vehicle._id)}
+                        disabled={deletingId === vehicle._id}
+                        aria-label={`Delete vehicle ${vehicle.registrationNumber}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {deletingId === vehicle._id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </button>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">

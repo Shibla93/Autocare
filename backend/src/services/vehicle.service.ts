@@ -2,6 +2,7 @@ import {
   createVehicle,
   findVehicleByRegistration,
   findVehiclesByOwner,
+   softDeleteVehicle,
 } from "../repositories/vehicle.repository";
 import type { FuelType, IVehicle } from "../models/vehicle.model";
 import { MESSAGES } from "../constants/messages";
@@ -35,4 +36,15 @@ export const getMyVehicles = async (
   ownerId: string
 ): Promise<IVehicle[]> => {
   return await findVehiclesByOwner(ownerId);
+};
+
+export const deleteVehicle = async (
+  vehicleId: string,
+  ownerId: string
+): Promise<void> => {
+  const deletedVehicle = await softDeleteVehicle(vehicleId, ownerId);
+
+  if (!deletedVehicle) {
+    throw new Error(MESSAGES.VEHICLE.NOT_FOUND);
+  }
 };
