@@ -4,6 +4,8 @@ import type {
   AddVehicleResponse,
     DeleteVehicleResponse,
   GetVehiclesResponse,
+   UpdateVehicleData,
+  UpdateVehicleResponse,
 } from "../types/vehicle.types";
 
 export const addVehicle = async (
@@ -27,6 +29,17 @@ export const deleteVehicle = async (
 ): Promise<DeleteVehicleResponse> => {
   const response = await api.delete<DeleteVehicleResponse>(
     `/customer/vehicles/${vehicleId}`
+  );
+
+  return response.data;
+};
+export const updateVehicle = async (
+  vehicleId: string,
+  data: UpdateVehicleData
+): Promise<UpdateVehicleResponse> => {
+  const response = await api.patch<UpdateVehicleResponse>(
+    `/customer/vehicles/${vehicleId}`,
+    data
   );
 
   return response.data;

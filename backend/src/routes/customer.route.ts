@@ -2,11 +2,13 @@ import { Router } from "express";
 import { authenticate } from "../middlewares/authMiddleware";
 import { authorize } from "../middlewares/authorizeMiddleware";
 import { validate } from "../middlewares/validate.middleware";
-import { addVehicleSchema } from "../validations/vehicle.validation";
+import { addVehicleSchema,  updateVehicleSchema, } from "../validations/vehicle.validation";
+
 import {
   addVehicleController,
   getMyVehiclesController,
     deleteVehicleController,
+      updateVehicleController,
 } from "../controllers/vehicle.controller";
 const router = Router();
 
@@ -41,5 +43,12 @@ router.delete(
   authenticate,
   authorize("CUSTOMER"),
   deleteVehicleController
+);
+router.patch(
+  "/vehicles/:id",
+  authenticate,
+  authorize("CUSTOMER"),
+  validate(updateVehicleSchema),
+  updateVehicleController
 );
 export default router;

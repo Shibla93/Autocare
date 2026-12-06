@@ -3,7 +3,16 @@
 
 import { Types } from "mongoose";
 import VehicleModel, { type IVehicle } from "../models/vehicle.model";
+import type { FuelType } from "../models/vehicle.model";
 
+
+export interface VehicleUpdateData {
+  registrationNumber?: string;
+  make?: string;
+  model?: string;
+  year?: number;
+  fuelType?: FuelType;
+}
 
 export const createVehicle = async (
   vehicleData: Partial<IVehicle>
@@ -38,5 +47,18 @@ export const softDeleteVehicle = async (
     { _id: vehicleId, owner: ownerId, isDeleted: false },
     { isDeleted: true },
     { new: true }
+  );
+};
+
+
+export const updateVehicleById = async (
+  vehicleId: string,
+  ownerId: string | Types.ObjectId,
+  updateData: VehicleUpdateData
+): Promise<IVehicle | null> => {
+  return await VehicleModel.findOneAndUpdate(
+    { _id: vehicleId, owner: ownerId, isDeleted: false },
+    { $set: updateData },
+    { new: true, runValidators: true }
   );
 };

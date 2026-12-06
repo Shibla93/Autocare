@@ -8,6 +8,7 @@ import {
   addVehicle,
   deleteVehicle,
   getMyVehicles,
+   updateVehicle,
 } from "../services/vehicle.service";
 import type { FuelType, Vehicle } from "../types/vehicle.types";
 import {
@@ -19,6 +20,7 @@ import {
   Loader2,
   Gauge,
   Trash2,
+    Pencil,
 } from "lucide-react";
 
 interface VehicleFieldErrors {
@@ -41,6 +43,7 @@ const Vehicles = () => {
   const [fuelType, setFuelType] = useState<FuelType>("petrol");
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchVehicles = async (): Promise<void> => {
@@ -103,7 +106,7 @@ const Vehicles = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleAddVehicle = async (
+    const handleAddVehicle = async (
     e: FormEvent<HTMLFormElement>
   ): Promise<void> => {
     e.preventDefault();
@@ -114,32 +117,48 @@ const Vehicles = () => {
 
     setSubmitting(true);
 
-    try {
-      const response = await addVehicle({
-        registrationNumber: registrationNumber.trim(),
-        make: make.trim(),
-        model: model.trim(),
-        year: Number(year),
-        fuelType,
-      });
+    const vehicleData = {
+      registrationNumber: registrationNumber.trim(),
+      make: make.trim(),
+      model: model.trim(),
+      year: Number(year),
+      fuelType,
+    };
 
-      setVehicles((prev) => [response.data, ...prev]);
-      void showSuccess("Vehicle added successfully");
-      setRegistrationNumber("");
-      setMake("");
-      setModel("");
-      setYear("");
-      setFuelType("petrol");
+    try {
+      if (editingId) {
+        const response = await updateVehicle(editingId, vehicleData);
+
+        setVehicles((prev) =>
+          prev.map((v) => (v._id === editingId ? response.data : v))
+        );
+        void showSuccess("Vehicle updated successfully");
+        handleCancelEdit();
+      } else {
+        const response = await addVehicle(vehicleData);
+
+        setVehicles((prev) => [response.data, ...prev]);
+        void showSuccess("Vehicle added successfully");
+        setRegistrationNumber("");
+        setMake("");
+        setModel("");
+        setYear("");
+        setFuelType("petrol");
+      }
     } catch (err) {
+      const action = editingId ? "update" : "add";
+
       if (isAxiosError(err)) {
         if (err.response?.status === 409) {
           void showError("This vehicle is already registered");
+        } else if (err.response?.status === 404) {
+          void showError("Vehicle not found. It may have been deleted.");
         } else if (!err.response) {
           void showError("Unable to connect to the server. Please try again.");
         } else {
           void showError(
             err.response.data?.message ||
-              "Failed to add vehicle. Please try again."
+              `Failed to ${action} vehicle. Please try again.`
           );
         }
       } else {
@@ -149,7 +168,6 @@ const Vehicles = () => {
       setSubmitting(false);
     }
   };
-
   const handleDeleteVehicle = async (vehicleId: string): Promise<void> => {
     if (deletingId) return;
 
@@ -186,7 +204,26 @@ const Vehicles = () => {
       setDeletingId(null);
     }
   };
+  const handleStartEdit = (vehicle: Vehicle): void => {
+    setEditingId(vehicle._id);
+    setRegistrationNumber(vehicle.registrationNumber);
+    setMake(vehicle.make);
+    setModel(vehicle.model);
+    setYear(String(vehicle.year));
+    setFuelType(vehicle.fuelType);
+    setFieldErrors({});
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
+  const handleCancelEdit = (): void => {
+    setEditingId(null);
+    setRegistrationNumber("");
+    setMake("");
+    setModel("");
+    setYear("");
+    setFuelType("petrol");
+    setFieldErrors({});
+  };
   const getFuelBadgeClasses = (type: string) => {
     switch (type) {
       case "petrol":
@@ -235,8 +272,8 @@ const Vehicles = () => {
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
                   <Plus className="h-4 w-4" />
                 </div>
-                <h2 className="text-base font-semibold text-slate-900">
-                  Add vehicle
+                               <h2 className="text-base font-semibold text-slate-900">
+                  {editingId ? "Edit vehicle" : "Add vehicle"}
                 </h2>
               </div>
 
@@ -429,7 +466,7 @@ const Vehicles = () => {
                 </div>
               </div>
 
-              <button
+                            <button
                 type="submit"
                 disabled={submitting}
                 className="mt-2 w-full flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-medium text-white shadow-sm shadow-violet-200 transition-all hover:bg-violet-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-violet-500/30 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:shadow-none"
@@ -437,15 +474,30 @@ const Vehicles = () => {
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Adding...
+                    {editingId ? "Updating..." : "Adding..."}
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4" />
-                    Add vehicle
+                    {editingId ? (
+                      <Pencil className="h-4 w-4" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                    {editingId ? "Update vehicle" : "Add vehicle"}
                   </>
                 )}
               </button>
+
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  disabled={submitting}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+              )}
             </form>
           </div>
 
@@ -503,19 +555,31 @@ const Vehicles = () => {
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteVehicle(vehicle._id)}
-                        disabled={deletingId === vehicle._id}
-                        aria-label={`Delete vehicle ${vehicle.registrationNumber}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                      >
-                        {deletingId === vehicle._id ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-4 w-4" />
-                        )}
-                      </button>
+                                            <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleStartEdit(vehicle)}
+                          disabled={deletingId === vehicle._id || submitting}
+                          aria-label={`Edit vehicle ${vehicle.registrationNumber}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors hover:bg-violet-50 hover:text-violet-600 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteVehicle(vehicle._id)}
+                          disabled={deletingId === vehicle._id}
+                          aria-label={`Delete vehicle ${vehicle.registrationNumber}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          {deletingId === vehicle._id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">

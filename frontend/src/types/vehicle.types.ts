@@ -34,3 +34,6 @@ export interface DeleteVehicleResponse {
   success: boolean;
   message: string;
 }
+export type UpdateVehicleData = AddVehicleData;
+
+export type UpdateVehicleResponse = AddVehicleResponse;

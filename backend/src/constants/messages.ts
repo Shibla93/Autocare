@@ -26,5 +26,6 @@ export const MESSAGES = {
       RETRIEVED: "Vehicles retrieved successfully",
           DELETED: "Vehicle deleted successfully",
     NOT_FOUND: "Vehicle not found",
+        UPDATED: "Vehicle updated successfully",
   },
 } as const;

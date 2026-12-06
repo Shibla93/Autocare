@@ -35,3 +35,4 @@ export const addVehicleSchema = z.object({
     message: "Select a valid fuel type",
   }),
 });
+export const updateVehicleSchema = addVehicleSchema;
