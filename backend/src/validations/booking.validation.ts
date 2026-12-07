@@ -26,3 +26,10 @@ export const addBookingSchema = z.object({
       message: "Enter a valid date and time",
     }),
 });
+export const cancelBookingSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(200, "Reason must not exceed 200 characters")
+    .optional(),
+});

@@ -1,4 +1,4 @@
-import { createBooking,  findBookingsByCustomer, } from "../repositories/booking.repository";
+import { createBooking,  findBookingsByCustomer,cancelPendingBooking, } from "../repositories/booking.repository";
 import { findVehicleByIdAndOwner } from "../repositories/vehicle.repository";
 import type { IBooking } from "../models/booking.model";
 import { MESSAGES } from "../constants/messages";
@@ -41,4 +41,21 @@ export const getMyBookings = async (
   customerId: string
 ): Promise<IBooking[]> => {
   return await findBookingsByCustomer(customerId);
+};
+export const cancelBooking = async (
+  bookingId: string,
+  customerId: string,
+  reason?: string
+): Promise<IBooking> => {
+  const cancelledBooking = await cancelPendingBooking(
+    bookingId,
+    customerId,
+    reason
+  );
+
+  if (!cancelledBooking) {
+    throw new Error(MESSAGES.BOOKING.CANNOT_CANCEL);
+  }
+
+  return cancelledBooking;
 };

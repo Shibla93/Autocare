@@ -7,11 +7,12 @@ import {
   Loader2,
   AlertCircle,
   Plus,
+    XCircle,
 } from "lucide-react";
 import CustomerNavbar from "../components/CustomerNavbar";
-import { addBooking, getMyBookings } from "../services/booking.service";
+import { addBooking, getMyBookings,  cancelBooking, } from "../services/booking.service";
 import { getMyVehicles } from "../services/vehicle.service";
-import { showError, showSuccess } from "../utils/alert";
+import { showConfirm,showError, showSuccess } from "../utils/alert";
 import type { Booking, BookingStatus } from "../types/booking.types";
 import type { Vehicle } from "../types/vehicle.types";
 
@@ -82,7 +83,7 @@ const Bookings = () => {
   const [complaint, setComplaint] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<BookingFieldErrors>({});
-
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   useEffect(() => {
     const fetchData = async (): Promise<void> => {
       try {
@@ -174,7 +175,51 @@ const Bookings = () => {
       setSubmitting(false);
     }
   };
+  const handleCancelBooking = async (bookingId: string): Promise<void> => {
+    if (cancellingId) return;
 
+    const confirmed = await showConfirm(
+      "Cancel this booking?",
+      "This cannot be undone.",
+      "Yes, cancel booking"
+    );
+
+    if (!confirmed) return;
+
+    setCancellingId(bookingId);
+
+    try {
+      await cancelBooking(bookingId);
+
+      setBookings((prev) =>
+        prev.map((b) =>
+          b._id === bookingId ? { ...b, status: "cancelled" } : b
+        )
+      );
+      void showSuccess("Booking cancelled successfully");
+    } catch (err) {
+      if (isAxiosError(err)) {
+        if (err.response?.status === 409) {
+          void showError(
+            "This booking can no longer be cancelled. Only pending bookings can be cancelled."
+          );
+        } else if (err.response?.status === 404) {
+          void showError("Booking not found.");
+        } else if (!err.response) {
+          void showError("Unable to connect to the server. Please try again.");
+        } else {
+          void showError(
+            err.response.data?.message ||
+              "Failed to cancel booking. Please try again."
+          );
+        }
+      } else {
+        void showError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setCancellingId(null);
+    }
+  };
   return (
     <div className="min-h-screen bg-slate-50">
       <CustomerNavbar />
@@ -441,6 +486,26 @@ const Bookings = () => {
                   <p className="mt-3 text-sm text-slate-500">
                     {booking.complaint}
                   </p>
+                )}
+                                {booking.status === "pending" && (
+                  <button
+                    type="button"
+                    onClick={() => handleCancelBooking(booking._id)}
+                    disabled={cancellingId === booking._id}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {cancellingId === booking._id ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Cancelling...
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="h-4 w-4" />
+                        Cancel booking
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
             ))}

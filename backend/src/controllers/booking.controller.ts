@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 
 import { HTTP_STATUS } from "../constants/httpStatus";
 import { MESSAGES } from "../constants/messages";
-import { addBooking,getMyBookings  } from "../services/booking.service";
+import { addBooking,getMyBookings, cancelBooking,  } from "../services/booking.service";
 
 export const addBookingController = async (
   req: Request,
@@ -78,6 +78,58 @@ export const getMyBookingsController = async (
       data: bookings,
     });
   } catch (error) {
+    res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
+      success: false,
+      message: MESSAGES.COMMON.SERVER_ERROR,
+    });
+  }
+};
+export const cancelBookingController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      res.status(HTTP_STATUS.UNAUTHORIZED).json({
+        success: false,
+        message: MESSAGES.AUTH.UNAUTHORIZED,
+      });
+      return;
+    }
+
+    const booking = await cancelBooking(
+      String(req.params.id),
+      userId,
+      req.body?.reason
+    );
+
+    res.status(HTTP_STATUS.OK).json({
+      success: true,
+      message: MESSAGES.BOOKING.CANCELLED,
+      data: { _id: booking._id, status: booking.status },
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "CastError") {
+      res.status(HTTP_STATUS.NOT_FOUND).json({
+        success: false,
+        message: MESSAGES.BOOKING.NOT_FOUND,
+      });
+      return;
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === MESSAGES.BOOKING.CANNOT_CANCEL
+    ) {
+      res.status(HTTP_STATUS.CONFLICT).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
     res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json({
       success: false,
       message: MESSAGES.COMMON.SERVER_ERROR,

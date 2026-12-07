@@ -14,3 +14,14 @@ export const findBookingsByCustomer = async (
     .populate("vehicle", "registrationNumber make model")
     .sort({ createdAt: -1 });
 };
+export const cancelPendingBooking = async (
+  bookingId: string,
+  customerId: string | Types.ObjectId,
+  reason?: string
+): Promise<IBooking | null> => {
+  return await BookingModel.findOneAndUpdate(
+    { _id: bookingId, customer: customerId, status: "pending" },
+    { status: "cancelled", cancelReason: reason },
+    { new: true }
+  );
+};

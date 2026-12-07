@@ -3,9 +3,13 @@ import { authenticate } from "../middlewares/authMiddleware";
 import { authorize } from "../middlewares/authorizeMiddleware";
 import { validate } from "../middlewares/validate.middleware";
 import { addVehicleSchema,  updateVehicleSchema, } from "../validations/vehicle.validation";
-import { addBookingSchema } from "../validations/booking.validation";
+import {
+  addBookingSchema,
+  cancelBookingSchema,
+} from "../validations/booking.validation";
 import {
   addBookingController,
+  cancelBookingController,
   getMyBookingsController,
 } from "../controllers/booking.controller";
 import {
@@ -68,5 +72,12 @@ router.get(
   authenticate,
   authorize("CUSTOMER"),
   getMyBookingsController
+);
+router.patch(
+  "/bookings/:id/cancel",
+  authenticate,
+  authorize("CUSTOMER"),
+  validate(cancelBookingSchema),
+  cancelBookingController
 );
 export default router;

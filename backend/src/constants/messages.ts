@@ -34,5 +34,7 @@ export const MESSAGES = {
     NOT_FOUND: "Booking not found",
     VEHICLE_NOT_FOUND: "Vehicle not found",
     PAST_DATE: "Please select a future date and time",
+        CANCELLED: "Booking cancelled successfully",
+    CANNOT_CANCEL: "Only pending bookings can be cancelled",
   },
 } as const;

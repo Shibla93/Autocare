@@ -45,3 +45,15 @@ export interface GetBookingsResponse {
   message: string;
   data: Booking[];
 }
+export interface CancelBookingData {
+  reason?: string;
+}
+
+export interface CancelBookingResponse {
+  success: boolean;
+  message: string;
+  data: {
+    _id: string;
+    status: BookingStatus;
+  };
+}
