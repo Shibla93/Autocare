@@ -19,6 +19,7 @@ export const MESSAGES = {
     ADMIN: {
     MECHANIC_CREATED: "Mechanic account created successfully",
     EMAIL_EXISTS: "Email already registered",
+    
   },
    VEHICLE: {
     ADDED: "Vehicle added successfully",
@@ -36,5 +37,9 @@ export const MESSAGES = {
     PAST_DATE: "Please select a future date and time",
         CANCELLED: "Booking cancelled successfully",
     CANNOT_CANCEL: "Only pending bookings can be cancelled",
+        CONFIRMED: "Booking confirmed successfully",
+    REJECTED: "Booking rejected successfully",
+    CANNOT_UPDATE: "Only pending bookings can be confirmed or rejected",
+        INVALID_STATUS: "Invalid booking status",
   },
 } as const;

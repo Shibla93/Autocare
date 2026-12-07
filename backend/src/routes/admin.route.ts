@@ -4,6 +4,11 @@ import { authorize } from "../middlewares/authorizeMiddleware";
 import { createMechanic } from "../controllers/admin.controller";
 import { validate } from "../middlewares/validate.middleware";
 import { createMechanicSchema } from "../validations/auth.validation";
+import {
+  confirmBookingController,
+  getAllBookingsController,
+  rejectBookingController,
+} from "../controllers/booking.controller";
 const router = Router();
 
 router.get(
@@ -26,5 +31,24 @@ router.post(
   validate(createMechanicSchema),
   createMechanic
 );
+router.get(
+  "/bookings",
+  authenticate,
+  authorize("SERVICE_CENTER_ADMIN"),
+  getAllBookingsController
+);
 
+router.patch(
+  "/bookings/:id/confirm",
+  authenticate,
+  authorize("SERVICE_CENTER_ADMIN"),
+  confirmBookingController
+);
+
+router.patch(
+  "/bookings/:id/reject",
+  authenticate,
+  authorize("SERVICE_CENTER_ADMIN"),
+  rejectBookingController
+);
 export default router;

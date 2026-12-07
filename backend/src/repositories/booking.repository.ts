@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
-import BookingModel, { type IBooking } from "../models/booking.model";
-
+import BookingModel, {
+  type BookingStatus,
+  type IBooking,
+} from "../models/booking.model";
 export const createBooking = async (
   bookingData: Partial<IBooking>
 ): Promise<IBooking> => {
@@ -22,6 +24,26 @@ export const cancelPendingBooking = async (
   return await BookingModel.findOneAndUpdate(
     { _id: bookingId, customer: customerId, status: "pending" },
     { status: "cancelled", cancelReason: reason },
+    { new: true }
+  );
+};
+export const findAllBookings = async (
+  status?: BookingStatus
+): Promise<IBooking[]> => {
+  const filter = status ? { status } : {};
+
+  return await BookingModel.find(filter)
+    .populate("customer", "username email mobilenumber")
+    .populate("vehicle", "registrationNumber make model")
+    .sort({ createdAt: -1 });
+};
+export const updatePendingBookingStatus = async (
+  bookingId: string,
+  newStatus: "confirmed" | "rejected"
+): Promise<IBooking | null> => {
+  return await BookingModel.findOneAndUpdate(
+    { _id: bookingId, status: "pending" },
+    { status: newStatus },
     { new: true }
   );
 };

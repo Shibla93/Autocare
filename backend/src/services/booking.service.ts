@@ -1,6 +1,12 @@
-import { createBooking,  findBookingsByCustomer,cancelPendingBooking, } from "../repositories/booking.repository";
+import {
+  cancelPendingBooking,
+  createBooking,
+  findAllBookings,
+  findBookingsByCustomer,
+  updatePendingBookingStatus,
+} from "../repositories/booking.repository";
 import { findVehicleByIdAndOwner } from "../repositories/vehicle.repository";
-import type { IBooking } from "../models/booking.model";
+import type { BookingStatus, IBooking } from "../models/booking.model";
 import { MESSAGES } from "../constants/messages";
 
 interface AddBookingData {
@@ -58,4 +64,29 @@ export const cancelBooking = async (
   }
 
   return cancelledBooking;
+};
+export const getAllBookings = async (
+  status?: BookingStatus
+): Promise<IBooking[]> => {
+  return await findAllBookings(status);
+};
+
+export const confirmBooking = async (bookingId: string): Promise<IBooking> => {
+  const booking = await updatePendingBookingStatus(bookingId, "confirmed");
+
+  if (!booking) {
+    throw new Error(MESSAGES.BOOKING.CANNOT_UPDATE);
+  }
+
+  return booking;
+};
+
+export const rejectBooking = async (bookingId: string): Promise<IBooking> => {
+  const booking = await updatePendingBookingStatus(bookingId, "rejected");
+
+  if (!booking) {
+    throw new Error(MESSAGES.BOOKING.CANNOT_UPDATE);
+  }
+
+  return booking;
 };
