@@ -3,7 +3,11 @@ import { authenticate } from "../middlewares/authMiddleware";
 import { authorize } from "../middlewares/authorizeMiddleware";
 import { validate } from "../middlewares/validate.middleware";
 import { addVehicleSchema,  updateVehicleSchema, } from "../validations/vehicle.validation";
-
+import { addBookingSchema } from "../validations/booking.validation";
+import {
+  addBookingController,
+  getMyBookingsController,
+} from "../controllers/booking.controller";
 import {
   addVehicleController,
   getMyVehiclesController,
@@ -50,5 +54,19 @@ router.patch(
   authorize("CUSTOMER"),
   validate(updateVehicleSchema),
   updateVehicleController
+);
+router.post(
+  "/bookings",
+  authenticate,
+  authorize("CUSTOMER"),
+  validate(addBookingSchema),
+  addBookingController
+);
+
+router.get(
+  "/bookings",
+  authenticate,
+  authorize("CUSTOMER"),
+  getMyBookingsController
 );
 export default router;

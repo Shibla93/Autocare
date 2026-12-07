@@ -28,4 +28,11 @@ export const MESSAGES = {
     NOT_FOUND: "Vehicle not found",
         UPDATED: "Vehicle updated successfully",
   },
+    BOOKING: {
+    CREATED: "Booking created successfully",
+    RETRIEVED: "Bookings retrieved successfully",
+    NOT_FOUND: "Booking not found",
+    VEHICLE_NOT_FOUND: "Vehicle not found",
+    PAST_DATE: "Please select a future date and time",
+  },
 } as const;

@@ -4,6 +4,7 @@ import CustomerDashboard from "./pages/CustomerDashboard.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
 import AdminDashboard from "./pages/AdminDashboard.tsx";
 import MechanicDashboard from "./pages/MechanicDashboard.tsx";
+import Bookings from "./pages/Bookings";
 import Vehicles from "./pages/Vehicles";
 import Register from "./pages/Register";
 function App() {
@@ -45,6 +46,14 @@ function App() {
         element={
           <ProtectedRoute allowedRoles={["CUSTOMER"]}>
             <Vehicles />
+          </ProtectedRoute>
+        }
+      />
+            <Route
+        path="/customer/bookings"
+        element={
+          <ProtectedRoute allowedRoles={["CUSTOMER"]}>
+            <Bookings />
           </ProtectedRoute>
         }
       />

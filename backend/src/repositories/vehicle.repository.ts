@@ -62,3 +62,13 @@ export const updateVehicleById = async (
     { new: true, runValidators: true }
   );
 };
+export const findVehicleByIdAndOwner = async (
+  vehicleId: string,
+  ownerId: string | Types.ObjectId
+): Promise<IVehicle | null> => {
+  return await VehicleModel.findOne({
+    _id: vehicleId,
+    owner: ownerId,
+    isDeleted: false,
+  });
+};

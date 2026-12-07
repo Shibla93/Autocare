@@ -38,6 +38,9 @@ const CustomerNavbar = () => {
             <NavLink to="/customer/vehicles" className={linkClass}>
               My Vehicles
             </NavLink>
+                        <NavLink to="/customer/bookings" className={linkClass}>
+              Bookings
+            </NavLink>
           </nav>
         </div>
 
