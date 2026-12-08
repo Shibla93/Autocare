@@ -26,7 +26,8 @@ export const showError = async (message: string): Promise<void> => {
 export const showConfirm = async (
   title: string,
   text: string,
-  confirmText: string = "Yes, delete"
+  confirmText: string = "Yes, delete",
+  confirmColor: string = "#dc2626"
 ): Promise<boolean> => {
   const result = await Swal.fire({
     icon: "warning",
@@ -35,7 +36,7 @@ export const showConfirm = async (
     showCancelButton: true,
     confirmButtonText: confirmText,
     cancelButtonText: "Cancel",
-    confirmButtonColor: "#dc2626",
+    confirmButtonColor: confirmColor,
     cancelButtonColor: "#64748b",
     reverseButtons: true,
     focusCancel: true,

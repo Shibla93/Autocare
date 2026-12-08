@@ -57,3 +57,29 @@ export interface CancelBookingResponse {
     status: BookingStatus;
   };
 }
+export interface BookingCustomer {
+  _id: string;
+  username: string;
+  email: string;
+  mobilenumber: string;
+}
+
+export interface AdminBooking {
+  _id: string;
+  customer: BookingCustomer;
+  vehicle: BookingVehicle;
+  serviceType: string;
+  complaint: string;
+  scheduledAt: string;
+  status: BookingStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetAdminBookingsResponse {
+  success: boolean;
+  message: string;
+  data: AdminBooking[];
+}
+
+export type UpdateBookingStatusResponse = CancelBookingResponse;
