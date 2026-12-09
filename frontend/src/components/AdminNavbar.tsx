@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { CarFront, ClipboardList, LayoutDashboard, LogOut } from "lucide-react";
+import { CarFront, ClipboardList, LayoutDashboard, LogOut , Users,} from "lucide-react";
 import { logout } from "../redux/slices/authSlice";
 import type { AppDispatch, RootState } from "../redux/store";
 
@@ -48,6 +48,10 @@ const AdminNavbar = () => {
             <NavLink to="/admin/bookings" className={linkClass}>
               <ClipboardList size={17} />
               <span className="hidden sm:inline">Bookings</span>
+            </NavLink>
+                        <NavLink to="/admin/mechanics" className={linkClass}>
+              <Users size={17} />
+              <span className="hidden sm:inline">Mechanics</span>
             </NavLink>
           </nav>
         </div>

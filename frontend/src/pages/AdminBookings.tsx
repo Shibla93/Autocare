@@ -83,7 +83,7 @@ const AdminBookings = () => {
   }, [statusFilter]);
 
   useEffect(() => {
-    fetchBookings();
+    fetchBookings()
   }, [fetchBookings]);
 
   const handleBookingAction = async (

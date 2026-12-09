@@ -4,7 +4,10 @@ import type {
   GetAdminBookingsResponse,
   UpdateBookingStatusResponse,
 } from "../types/booking.types";
-
+import type {
+  CreateMechanicData,
+  CreateMechanicResponse,
+} from "../types/mechanic.types";
 export const getAllBookings = async (
   status?: BookingStatus
 ): Promise<GetAdminBookingsResponse> => {
@@ -30,6 +33,16 @@ export const rejectBooking = async (
 ): Promise<UpdateBookingStatusResponse> => {
   const response = await api.patch<UpdateBookingStatusResponse>(
     `/admin/bookings/${bookingId}/reject`
+  );
+
+  return response.data;
+};
+export const createMechanic = async (
+  data: CreateMechanicData
+): Promise<CreateMechanicResponse> => {
+  const response = await api.post<CreateMechanicResponse>(
+    "/admin/mechanics",
+    data
   );
 
   return response.data;
