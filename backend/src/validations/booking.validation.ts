@@ -33,3 +33,39 @@ export const cancelBookingSchema = z.object({
     .max(200, "Reason must not exceed 200 characters")
     .optional(),
 });
+export const assignMechanicSchema = z.object({
+  bookingId: z
+    .string()
+    .trim()
+    .regex(/^[a-fA-F0-9]{24}$/, "Select a valid booking"),
+
+  mechanicId: z
+    .string()
+    .trim()
+    .regex(/^[a-fA-F0-9]{24}$/, "Select a valid mechanic"),
+
+  workDescription: z
+    .string()
+    .trim()
+    .max(500, "Work description must not exceed 500 characters")
+    .optional(),
+
+  laborChargePaise: z
+    .number({ message: "Labor charge must be a number" })
+    .int("Labor charge must be a whole number of paise")
+    .min(0, "Labor charge cannot be negative")
+    .max(10000000, "Labor charge is too high")
+    .optional(),
+});
+
+export const updateJobStatusSchema = z.object({
+  status: z.enum(["inProgress", "completed"], {
+    message: "Status must be inProgress or completed",
+  }),
+
+  mechanicNotes: z
+    .string()
+    .trim()
+    .max(1000, "Notes must not exceed 1000 characters")
+    .optional(),
+});

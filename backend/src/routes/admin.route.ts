@@ -4,6 +4,11 @@ import { authorize } from "../middlewares/authorizeMiddleware";
 import { createMechanic } from "../controllers/admin.controller";
 import { validate } from "../middlewares/validate.middleware";
 import { createMechanicSchema } from "../validations/auth.validation";
+import { assignMechanicSchema } from "../validations/booking.validation";
+import {
+  assignMechanicController,
+  getMechanicsController,
+} from "../controllers/jobcard.controller";
 import {
   confirmBookingController,
   getAllBookingsController,
@@ -50,5 +55,19 @@ router.patch(
   authenticate,
   authorize("SERVICE_CENTER_ADMIN"),
   rejectBookingController
+);
+router.get(
+  "/mechanics",
+  authenticate,
+  authorize("SERVICE_CENTER_ADMIN"),
+  getMechanicsController
+);
+
+router.post(
+  "/job-cards",
+  authenticate,
+  authorize("SERVICE_CENTER_ADMIN"),
+  validate(assignMechanicSchema),
+  assignMechanicController
 );
 export default router;

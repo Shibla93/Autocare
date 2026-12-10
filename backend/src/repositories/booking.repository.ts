@@ -47,3 +47,18 @@ export const updatePendingBookingStatus = async (
     { new: true }
   );
 };
+export const findBookingById = async (
+  bookingId: string
+): Promise<IBooking | null> => {
+  return await BookingModel.findById(bookingId);
+};
+
+export const markBookingCompleted = async (
+  bookingId: string | Types.ObjectId
+): Promise<IBooking | null> => {
+  return await BookingModel.findOneAndUpdate(
+    { _id: bookingId, status: "confirmed" },
+    { status: "completed" },
+    { new: true }
+  );
+};
