@@ -8,16 +8,20 @@ import {
   Loader2,
   Mail,
   Phone,
+  UserCog,
   X,
 } from "lucide-react";
 import AdminNavbar from "../components/AdminNavbar";
 import {
+  assignMechanic,
   confirmBooking,
   getAllBookings,
+  getMechanics,
   rejectBooking,
 } from "../services/admin.service";
 import { showConfirm, showError, showSuccess } from "../utils/alert";
 import type { AdminBooking, BookingStatus } from "../types/booking.types";
+import type { JobCardStatus, MechanicOption } from "../types/jobcard.types";
 
 type StatusFilter = BookingStatus | "all";
 type BookingAction = "confirm" | "reject";
@@ -26,6 +30,7 @@ const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "pending", label: "Pending" },
   { value: "confirmed", label: "Confirmed" },
+  { value: "completed", label: "Completed" },
   { value: "rejected", label: "Rejected" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -46,6 +51,12 @@ const getStatusClasses = (status: BookingStatus): string => {
   }
 };
 
+const JOB_STATUS_LABEL: Record<JobCardStatus, string> = {
+  assigned: "Assigned",
+  inProgress: "In progress",
+  completed: "Completed",
+};
+
 const formatDateTime = (isoDate: string): string =>
   new Date(isoDate).toLocaleString("en-IN", {
     day: "2-digit",
@@ -57,10 +68,17 @@ const formatDateTime = (isoDate: string): string =>
 
 const AdminBookings = () => {
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
+  const [mechanics, setMechanics] = useState<MechanicOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const [selectedMechanic, setSelectedMechanic] = useState<
+    Record<string, string>
+  >({});
+  const [laborInput, setLaborInput] = useState<Record<string, string>>({});
+  const [assigningId, setAssigningId] = useState<string | null>(null);
 
   const fetchBookings = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -83,8 +101,21 @@ const AdminBookings = () => {
   }, [statusFilter]);
 
   useEffect(() => {
-    fetchBookings()
+    fetchBookings();
   }, [fetchBookings]);
+
+  useEffect(() => {
+    const fetchMechanics = async (): Promise<void> => {
+      try {
+        const response = await getMechanics();
+        setMechanics(response.data);
+      } catch {
+        // The assign dropdown stays empty if mechanics cannot be loaded
+      }
+    };
+
+    fetchMechanics();
+  }, []);
 
   const handleBookingAction = async (
     bookingId: string,
@@ -154,6 +185,58 @@ const AdminBookings = () => {
     }
   };
 
+  const handleAssign = async (bookingId: string): Promise<void> => {
+    if (assigningId) return;
+
+    const mechanicId = selectedMechanic[bookingId];
+
+    if (!mechanicId) {
+      void showError("Please select a mechanic");
+      return;
+    }
+
+    const laborRaw = (laborInput[bookingId] ?? "").trim();
+    let laborChargePaise: number | undefined;
+
+    if (laborRaw) {
+      const rupees = Number(laborRaw);
+
+      if (!Number.isFinite(rupees) || rupees < 0 || rupees > 100000) {
+        void showError("Enter a valid labor charge in rupees");
+        return;
+      }
+
+      laborChargePaise = Math.round(rupees * 100);
+    }
+
+    setAssigningId(bookingId);
+
+    try {
+      await assignMechanic({ bookingId, mechanicId, laborChargePaise });
+
+      void showSuccess("Mechanic assigned successfully");
+      await fetchBookings();
+    } catch (err) {
+      if (isAxiosError(err)) {
+        if (!err.response) {
+          void showError("Unable to connect to the server. Please try again.");
+        } else {
+          void showError(
+            err.response.data?.message ||
+              "Failed to assign mechanic. Please try again."
+          );
+          if (err.response.status === 409) {
+            void fetchBookings();
+          }
+        }
+      } else {
+        void showError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setAssigningId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50">
       <AdminNavbar />
@@ -164,11 +247,10 @@ const AdminBookings = () => {
             Bookings
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Review and manage customer service bookings
+            Review bookings, assign mechanics and track progress
           </p>
         </div>
 
-        {/* Status filter */}
         <div
           role="tablist"
           aria-label="Filter bookings by status"
@@ -308,6 +390,83 @@ const AdminBookings = () => {
                       )}
                       Confirm
                     </button>
+                  </div>
+                )}
+
+                {booking.jobCard && (
+                  <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+                    <span className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+                      <UserCog className="h-4 w-4 text-slate-400" />
+                      {booking.jobCard.mechanicName || "Mechanic"}
+                    </span>
+                    <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                      {JOB_STATUS_LABEL[booking.jobCard.status]}
+                    </span>
+                  </div>
+                )}
+
+                {booking.status === "confirmed" && !booking.jobCard && (
+                  <div className="mt-4 space-y-2">
+                    {mechanics.length === 0 ? (
+                      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+                        Create a mechanic first from the Mechanics page.
+                      </p>
+                    ) : (
+                      <>
+                        <select
+                          aria-label="Select mechanic"
+                          value={selectedMechanic[booking._id] ?? ""}
+                          disabled={assigningId === booking._id}
+                          onChange={(e) =>
+                            setSelectedMechanic((prev) => ({
+                              ...prev,
+                              [booking._id]: e.target.value,
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 cursor-pointer disabled:opacity-60"
+                        >
+                          <option value="">Select a mechanic</option>
+                          {mechanics.map((m) => (
+                            <option key={m._id} value={m._id}>
+                              {m.username}
+                            </option>
+                          ))}
+                        </select>
+
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label="Labor charge in rupees"
+                          placeholder="Labor charge in rupees (optional)"
+                          value={laborInput[booking._id] ?? ""}
+                          disabled={assigningId === booking._id}
+                          onChange={(e) =>
+                            setLaborInput((prev) => ({
+                              ...prev,
+                              [booking._id]: e.target.value.replace(
+                                /[^0-9.]/g,
+                                ""
+                              ),
+                            }))
+                          }
+                          className="w-full rounded-xl border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => handleAssign(booking._id)}
+                          disabled={assigningId === booking._id}
+                          className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          {assigningId === booking._id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <UserCog className="h-4 w-4" />
+                          )}
+                          Assign mechanic
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

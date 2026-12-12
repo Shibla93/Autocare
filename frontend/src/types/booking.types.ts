@@ -1,3 +1,5 @@
+import type { JobCardStatus } from "./jobcard.types";
+
 export type BookingStatus =
   | "pending"
   | "confirmed"
@@ -64,6 +66,23 @@ export interface BookingCustomer {
   mobilenumber: string;
 }
 
+// export interface AdminBooking {
+//   _id: string;
+//   customer: BookingCustomer;
+//   vehicle: BookingVehicle;
+//   serviceType: string;
+//   complaint: string;
+//   scheduledAt: string;
+//   status: BookingStatus;
+//   createdAt: string;
+//   updatedAt: string;
+// }
+export interface AdminJobCardSummary {
+  _id: string;
+  status: JobCardStatus;
+  mechanicName: string;
+}
+
 export interface AdminBooking {
   _id: string;
   customer: BookingCustomer;
@@ -72,10 +91,10 @@ export interface AdminBooking {
   complaint: string;
   scheduledAt: string;
   status: BookingStatus;
+  jobCard: AdminJobCardSummary | null;
   createdAt: string;
   updatedAt: string;
 }
-
 export interface GetAdminBookingsResponse {
   success: boolean;
   message: string;

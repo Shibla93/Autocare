@@ -52,3 +52,10 @@ export const moveJobCardStatus = async (
     { new: true }
   );
 };
+export const findJobCardsByBookingIds = async (
+  bookingIds: Types.ObjectId[]
+): Promise<IJobCard[]> => {
+  return await JobCardModel.find({
+    booking: { $in: bookingIds },
+  }).populate("mechanic", "username");
+};

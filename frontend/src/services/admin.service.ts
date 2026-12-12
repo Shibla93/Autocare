@@ -8,6 +8,11 @@ import type {
   CreateMechanicData,
   CreateMechanicResponse,
 } from "../types/mechanic.types";
+import type {
+  AssignMechanicData,
+  GetMechanicsResponse,
+  JobStatusResponse,
+} from "../types/jobcard.types";
 export const getAllBookings = async (
   status?: BookingStatus
 ): Promise<GetAdminBookingsResponse> => {
@@ -44,6 +49,19 @@ export const createMechanic = async (
     "/admin/mechanics",
     data
   );
+
+  return response.data;
+};
+export const getMechanics = async (): Promise<GetMechanicsResponse> => {
+  const response = await api.get<GetMechanicsResponse>("/admin/mechanics");
+
+  return response.data;
+};
+
+export const assignMechanic = async (
+  data: AssignMechanicData
+): Promise<JobStatusResponse> => {
+  const response = await api.post<JobStatusResponse>("/admin/job-cards", data);
 
   return response.data;
 };

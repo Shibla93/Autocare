@@ -8,6 +8,9 @@ import {
 import { findVehicleByIdAndOwner } from "../repositories/vehicle.repository";
 import type { BookingStatus, IBooking } from "../models/booking.model";
 import { MESSAGES } from "../constants/messages";
+import type { Types } from "mongoose";
+import { findJobCardsByBookingIds } from "../repositories/jobcard.repository";
+import type { JobCardStatus } from "../models/jobcard.model";
 
 interface AddBookingData {
   vehicleId: string;
@@ -65,12 +68,50 @@ export const cancelBooking = async (
 
   return cancelledBooking;
 };
-export const getAllBookings = async (
-  status?: BookingStatus
-): Promise<IBooking[]> => {
-  return await findAllBookings(status);
+// export const getAllBookings = async (
+//   status?: BookingStatus
+// ): Promise<IBooking[]> => {
+//   return await findAllBookings(status);
+// };
+export interface AdminBookingJobCard {
+  _id: Types.ObjectId;
+  status: JobCardStatus;
+  mechanicName: string;
+}
+
+export type AdminBookingView = Record<string, unknown> & {
+  jobCard: AdminBookingJobCard | null;
 };
 
+export const getAllBookings = async (
+  status?: BookingStatus
+): Promise<AdminBookingView[]> => {
+  const bookings = await findAllBookings(status);
+
+  const jobCards = await findJobCardsByBookingIds(
+    bookings.map((b) => b._id as Types.ObjectId)
+  );
+
+  const jobByBooking = new Map(jobCards.map((j) => [String(j.booking), j]));
+
+  return bookings.map((b) => {
+    const job = jobByBooking.get(String(b._id));
+    const mechanic = job?.mechanic as unknown as
+      | { username?: string }
+      | undefined;
+
+    return {
+      ...(b.toObject() as Record<string, unknown>),
+      jobCard: job
+        ? {
+            _id: job._id as Types.ObjectId,
+            status: job.status,
+            mechanicName: mechanic?.username ?? "",
+          }
+        : null,
+    };
+  });
+};
 export const confirmBooking = async (bookingId: string): Promise<IBooking> => {
   const booking = await updatePendingBookingStatus(bookingId, "confirmed");
 

@@ -1,480 +1,301 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import {
-  CarFront,
-  ShieldCheck,
-  User,
-  Mail,
+  AlertCircle,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  Loader2,
   Phone,
-  LockKeyhole,
-  Eye,
-  EyeOff,
-  ArrowRight,
-  LoaderCircle,
+  Play,
 } from "lucide-react";
-import { registerUser } from "../services/auth.service";
+import MechanicNavbar from "../components/MechanicNavbar";
+import { getMyJobs, updateJobStatus } from "../services/mechanic.service";
+import { showConfirm, showError, showSuccess } from "../utils/alert";
+import type { JobCardStatus, MechanicJob } from "../types/jobcard.types";
 
-interface FieldErrors {
-  username?: string;
-  email?: string;
-  mobilenumber?: string;
-  password?: string;
-  confirmPassword?: string;
-}
+const STATUS_LABEL: Record<JobCardStatus, string> = {
+  assigned: "Assigned",
+  inProgress: "In progress",
+  completed: "Completed",
+};
 
-const inputClass = (hasError: boolean, rightPadding = "pr-4"): string =>
-  `w-full border rounded-lg py-3 pl-11 ${rightPadding} outline-none focus:ring-2 ${
-    hasError
-      ? "border-red-500 focus:ring-red-200"
-      : "border-slate-300 focus:ring-blue-500"
-  }`;
+const getStatusClasses = (status: JobCardStatus): string => {
+  switch (status) {
+    case "assigned":
+      return "bg-amber-50 text-amber-700 border-amber-100";
+    case "inProgress":
+      return "bg-blue-50 text-blue-700 border-blue-100";
+    case "completed":
+      return "bg-emerald-50 text-emerald-700 border-emerald-100";
+  }
+};
 
-const Register = () => {
-  const navigate = useNavigate();
+const formatDateTime = (isoDate: string): string =>
+  new Date(isoDate).toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [mobilenumber, setMobilenumber] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const [errors, setErrors] = useState<FieldErrors>({});
+const MechanicDashboard = () => {
+  const [jobs, setJobs] = useState<MechanicJob[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  // Clear one field's error when user types again
-  const clearFieldError = (field: keyof FieldErrors): void => {
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
-    setError("");
-  };
+  useEffect(() => {
+    const fetchJobs = async (): Promise<void> => {
+      try {
+        const response = await getMyJobs();
+        setJobs(response.data);
+      } catch (err) {
+        if (isAxiosError(err) && !err.response) {
+          setError("Unable to connect to the server. Please try again.");
+        } else {
+          setError("Failed to load jobs. Please try again.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const validateForm = (): boolean => {
-    const newErrors: FieldErrors = {};
-    const trimmedUsername = username.trim();
-    const trimmedEmail = email.trim();
-    const trimmedMobile = mobilenumber.trim();
+    fetchJobs();
+  }, []);
 
-    // Username
-    if (!trimmedUsername) {
-      newErrors.username = "Username is required";
-    } else if (trimmedUsername.length < 3) {
-      newErrors.username = "Username must be at least 3 characters";
-    } else if (trimmedUsername.length > 30) {
-      newErrors.username = "Username must not exceed 30 characters";
-    }
-
-    // Email
-    if (!trimmedEmail) {
-      newErrors.email = "Email is required";
-    } else if (
-      !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmedEmail)
-    ) {
-      newErrors.email = "Enter a valid email address";
-    }
-
-    // Mobile number (10 digits)
-    if (!trimmedMobile) {
-      newErrors.mobilenumber = "Mobile number is required";
-    } else if (!/^\d{10}$/.test(trimmedMobile)) {
-      newErrors.mobilenumber = "Enter a valid 10-digit mobile number";
-    }
-
-    // Password
-    if (!password) {
-      newErrors.password = "Password is required";
-    } else if (
-      password.length < 8 ||
-      !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password) ||
-      !/\d/.test(password) ||
-      !/[^A-Za-z0-9]/.test(password)
-    ) {
-      newErrors.password = "Password does not meet the rules below";
-    }
-
-    // Confirm password
-    if (!confirmPassword) {
-      newErrors.confirmPassword = "Please confirm your password";
-    } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleRegister = async (
-    e: FormEvent<HTMLFormElement>
+  const handleStatusChange = async (
+    jobId: string,
+    target: "inProgress" | "completed"
   ): Promise<void> => {
-    e.preventDefault();
+    if (updatingId) return;
 
-    if (loading) return;
+    const isComplete = target === "completed";
 
-    setError("");
-    setSuccess("");
+    const confirmed = await showConfirm(
+      isComplete ? "Mark this job as completed?" : "Start this job?",
+      isComplete
+        ? "The customer will see the service as completed. This cannot be undone."
+        : "The job will be marked as in progress.",
+      isComplete ? "Yes, complete" : "Yes, start",
+      isComplete ? "#059669" : "#2563eb"
+    );
 
-    if (!validateForm()) return;
+    if (!confirmed) return;
 
-    setLoading(true);
+    setUpdatingId(jobId);
 
     try {
-      await registerUser({
-        username: username.trim(),
-        email: email.trim().toLowerCase(),
-        password,
-        mobilenumber: mobilenumber.trim(),
+      const mechanicNotes = (notes[jobId] ?? "").trim();
+
+      await updateJobStatus(jobId, {
+        status: target,
+        mechanicNotes: mechanicNotes || undefined,
       });
 
-      setSuccess("Registration successful! Redirecting to login...");
+      setJobs((prev) =>
+        prev.map((j) =>
+          j._id === jobId
+            ? {
+                ...j,
+                status: target,
+                mechanicNotes: mechanicNotes || j.mechanicNotes,
+              }
+            : j
+        )
+      );
 
-      setTimeout(() => {
-        navigate("/", { replace: true });
-      }, 1500);
+      void showSuccess(isComplete ? "Job completed" : "Job started");
     } catch (err) {
       if (isAxiosError(err)) {
         if (err.response?.status === 409) {
-          setError("Email already registered");
+          void showError("This job cannot be moved to that status.");
         } else if (!err.response) {
-          setError("Unable to connect to the server. Please try again.");
+          void showError("Unable to connect to the server. Please try again.");
         } else {
-          setError(
+          void showError(
             err.response.data?.message ||
-              "Registration failed. Please try again."
+              "Failed to update job. Please try again."
           );
         }
       } else {
-        setError("Something went wrong. Please try again.");
+        void showError("Something went wrong. Please try again.");
       }
     } finally {
-      setLoading(false);
+      setUpdatingId(null);
     }
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
+    <div className="min-h-screen bg-slate-50">
+      <MechanicNavbar />
 
-      {/* Left Section */}
-      <div className="hidden lg:flex flex-col justify-between bg-slate-950 text-white p-12 xl:p-16">
-        <div className="flex items-center gap-3">
-          <div className="bg-blue-600 p-3 rounded-xl">
-            <CarFront size={28} />
-          </div>
-          <h1 className="text-2xl font-bold">
-            AutoCare <span className="text-blue-400">Lite</span>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="mb-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            My Jobs
           </h1>
-        </div>
-
-        <div>
-          <div className="inline-flex items-center gap-2 bg-blue-500/10 text-blue-300 px-4 py-2 rounded-full text-sm mb-6">
-            <ShieldCheck size={16} />
-            Smart Vehicle Service Management
-          </div>
-
-          <h2 className="text-5xl font-bold leading-tight">
-            Join us today.
-            <br />
-            <span className="text-blue-400">Care for your car.</span>
-          </h2>
-
-          <p className="text-slate-400 mt-6 text-lg max-w-md">
-            Create your account to book services and track
-            your vehicle's progress.
+          <p className="mt-0.5 text-sm text-slate-500">
+            Service jobs assigned to you
           </p>
         </div>
 
-        <p className="text-slate-500 text-sm">
-          © 2026 AutoCare Lite. All rights reserved.
-        </p>
-      </div>
-
-      {/* Right Section */}
-      <div className="flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md">
-
-          {/* Mobile Logo */}
-          <div className="flex lg:hidden items-center gap-2 mb-10 text-blue-600">
-            <CarFront size={32} />
-            <span className="text-2xl font-bold">AutoCare Lite</span>
-          </div>
-
-          {/* Heading */}
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold text-slate-900">
-              Create your account
-            </h2>
-            <p className="text-slate-500 mt-2">
-              Enter your details to get started.
+        {loading && (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 shadow-sm">
+            <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
+            <p className="mt-4 text-sm font-medium text-slate-600">
+              Loading jobs...
             </p>
           </div>
+        )}
 
-          {/* Backend Error */}
-          {error && (
-            <div
-              role="alert"
-              className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm"
-            >
-              {error}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-600"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-500" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!loading && !error && jobs.length === 0 && (
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center shadow-sm">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-400">
+              <ClipboardList className="h-7 w-7" />
             </div>
-          )}
-
-          {/* Success */}
-          {success && (
-            <div
-              role="status"
-              className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm"
-            >
-              {success}
-            </div>
-          )}
-
-          <form className="space-y-5" onSubmit={handleRegister} noValidate>
-
-            {/* Username */}
-            <div>
-              <label
-                htmlFor="username"
-                className="block text-sm font-semibold text-slate-700 mb-2"
-              >
-                Username
-              </label>
-              <div className="relative">
-                <User
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
-                />
-                <input
-                  id="username"
-                  type="text"
-                  placeholder="Enter your username"
-                  autoComplete="username"
-                  value={username}
-                  disabled={loading}
-                  aria-invalid={!!errors.username}
-                  aria-describedby={errors.username ? "username-error" : undefined}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                    clearFieldError("username");
-                  }}
-                  className={inputClass(!!errors.username)}
-                />
-              </div>
-              {errors.username && (
-                <p id="username-error" role="alert" className="text-red-500 text-sm mt-1">
-                  {errors.username}
-                </p>
-              )}
-            </div>
-
-            {/* Email */}
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-semibold text-slate-700 mb-2"
-              >
-                Email address
-              </label>
-              <div className="relative">
-                <Mail
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
-                />
-                <input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  autoComplete="email"
-                  value={email}
-                  disabled={loading}
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    clearFieldError("email");
-                  }}
-                  className={inputClass(!!errors.email)}
-                />
-              </div>
-              {errors.email && (
-                <p id="email-error" role="alert" className="text-red-500 text-sm mt-1">
-                  {errors.email}
-                </p>
-              )}
-            </div>
-
-            {/* Mobile Number */}
-            <div>
-              <label
-                htmlFor="mobilenumber"
-                className="block text-sm font-semibold text-slate-700 mb-2"
-              >
-                Mobile number
-              </label>
-              <div className="relative">
-                <Phone
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
-                />
-                <input
-                  id="mobilenumber"
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  placeholder="Enter your mobile number"
-                  autoComplete="tel"
-                  value={mobilenumber}
-                  disabled={loading}
-                  aria-invalid={!!errors.mobilenumber}
-                  aria-describedby={errors.mobilenumber ? "mobilenumber-error" : undefined}
-                  onChange={(e) => {
-                    setMobilenumber(e.target.value.replace(/\D/g, ""));
-                    clearFieldError("mobilenumber");
-                  }}
-                  className={inputClass(!!errors.mobilenumber)}
-                />
-              </div>
-              {errors.mobilenumber && (
-                <p id="mobilenumber-error" role="alert" className="text-red-500 text-sm mt-1">
-                  {errors.mobilenumber}
-                </p>
-              )}
-            </div>
-
-            {/* Password */}
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-semibold text-slate-700 mb-2"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <LockKeyhole
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
-                />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Create a password"
-                  autoComplete="new-password"
-                  value={password}
-                  disabled={loading}
-                  aria-invalid={!!errors.password}
-                  aria-describedby="password-rules"
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    clearFieldError("password");
-                  }}
-                  className={inputClass(!!errors.password, "pr-12")}
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3.5 text-slate-400 cursor-pointer"
-                >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                </button>
-              </div>
-              {errors.password && (
-                <p role="alert" className="text-red-500 text-sm mt-1">
-                  {errors.password}
-                </p>
-              )}
-              <p id="password-rules" className="text-xs text-slate-500 mt-2">
-                At least 8 characters with an uppercase letter, a lowercase
-                letter, a number and a special character.
-              </p>
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-semibold text-slate-700 mb-2"
-              >
-                Confirm password
-              </label>
-              <div className="relative">
-                <LockKeyhole
-                  size={20}
-                  className="absolute left-3 top-3.5 text-slate-400"
-                />
-                <input
-                  id="confirmPassword"
-                  type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Re-enter your password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  disabled={loading}
-                  aria-invalid={!!errors.confirmPassword}
-                  aria-describedby={errors.confirmPassword ? "confirm-error" : undefined}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    clearFieldError("confirmPassword");
-                  }}
-                  className={inputClass(!!errors.confirmPassword, "pr-12")}
-                />
-                <button
-                  type="button"
-                  aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-3.5 text-slate-400 cursor-pointer"
-                >
-                  {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                </button>
-              </div>
-              {errors.confirmPassword && (
-                <p id="confirm-error" role="alert" className="text-red-500 text-sm mt-1">
-                  {errors.confirmPassword}
-                </p>
-              )}
-            </div>
-
-            {/* Submit */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-lg transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <LoaderCircle size={20} className="animate-spin" />
-                  Creating account...
-                </>
-              ) : (
-                <>
-                  Create account
-                  <ArrowRight size={19} />
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Back to Login */}
-          <div className="mt-8 border-t border-slate-200 pt-6 text-center">
-            <p className="text-sm text-slate-500">
-              Already have an account?
-              <button
-                type="button"
-                onClick={() => navigate("/")}
-                className="ml-1 text-blue-600 font-semibold hover:underline cursor-pointer"
-              >
-                Sign in
-              </button>
+            <p className="mt-5 text-base font-medium text-slate-900">
+              No jobs assigned yet
+            </p>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Jobs assigned by the admin will appear here
             </p>
           </div>
+        )}
 
-        </div>
-      </div>
+        {!loading && !error && jobs.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {jobs.map((job) => (
+              <div
+                key={job._id}
+                className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-semibold text-slate-900">
+                      {job.booking?.serviceType ?? "Service"}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {job.booking?.vehicle?.registrationNumber} ·{" "}
+                      {job.booking?.vehicle?.make} {job.booking?.vehicle?.model}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${getStatusClasses(
+                      job.status
+                    )}`}
+                  >
+                    {STATUS_LABEL[job.status]}
+                  </span>
+                </div>
+
+                {job.booking && (
+                  <div className="mt-4 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <CalendarClock className="h-3.5 w-3.5 text-slate-400" />
+                    {formatDateTime(job.booking.scheduledAt)}
+                  </div>
+                )}
+
+                {job.booking?.complaint && (
+                  <p className="mt-3 text-sm text-slate-500">
+                    {job.booking.complaint}
+                  </p>
+                )}
+
+                {job.workDescription && (
+                  <p className="mt-3 text-sm text-slate-600">
+                    <span className="font-medium">Work: </span>
+                    {job.workDescription}
+                  </p>
+                )}
+
+                {job.booking?.customer && (
+                  <div className="mt-4 border-t border-slate-100 pt-4">
+                    <p className="text-sm font-medium text-slate-900">
+                      {job.booking.customer.username}
+                    </p>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                      <Phone className="h-3.5 w-3.5 text-slate-400" />
+                      {job.booking.customer.mobilenumber}
+                    </p>
+                  </div>
+                )}
+
+                {job.status === "inProgress" && (
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    aria-label="Work notes"
+                    placeholder="Work notes (optional)"
+                    value={notes[job._id] ?? ""}
+                    disabled={updatingId === job._id}
+                    onChange={(e) =>
+                      setNotes((prev) => ({
+                        ...prev,
+                        [job._id]: e.target.value,
+                      }))
+                    }
+                    className="mt-4 w-full resize-none rounded-xl border border-slate-200 bg-white py-2 px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60"
+                  />
+                )}
+
+                {job.status === "completed" && job.mechanicNotes && (
+                  <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                    {job.mechanicNotes}
+                  </p>
+                )}
+
+                {job.status === "assigned" && (
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(job._id, "inProgress")}
+                    disabled={updatingId === job._id}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {updatingId === job._id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                    Start job
+                  </button>
+                )}
+
+                {job.status === "inProgress" && (
+                  <button
+                    type="button"
+                    onClick={() => handleStatusChange(job._id, "completed")}
+                    disabled={updatingId === job._id}
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {updatingId === job._id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    Mark as completed
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
     </div>
   );
 };
 
-export default Register;
+export default MechanicDashboard;
